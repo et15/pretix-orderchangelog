@@ -1,0 +1,162 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: pretix-orderchangelog\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 18:00+0100\n"
+"PO-Revision-Date: 2026-11-30 18:00+0100\n"
+"Last-Translator: et15\n"
+"Language-Team: \n"
+"Language: de_Informal\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: pretix_orderchangelog/apps.py
+msgid "Order changelog"
+msgstr "Bestell-Änderungsprotokoll"
+
+#: pretix_orderchangelog/apps.py
+msgid "Readable detail changes and staff notes in the order history"
+msgstr "Lesbare Detailänderungen und Team-Notizen im Bestellverlauf"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Attendee name"
+msgstr "Name Teilnehmer*in"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Attendee email"
+msgstr "E-Mail Teilnehmer*in"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Company"
+msgstr "Firma"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Street"
+msgstr "Straße"
+
+#: pretix_orderchangelog/formatting.py
+msgid "ZIP code"
+msgstr "Postleitzahl"
+
+#: pretix_orderchangelog/formatting.py
+msgid "City"
+msgstr "Ort"
+
+#: pretix_orderchangelog/formatting.py
+msgid "State"
+msgstr "Bundesland"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Country"
+msgstr "Land"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Requested start date"
+msgstr "Gewünschtes Startdatum"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Business customer"
+msgstr "Firmenkunde"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Name"
+msgstr "Name"
+
+#: pretix_orderchangelog/formatting.py
+msgid "VAT ID"
+msgstr "USt-ID-Nr."
+
+#: pretix_orderchangelog/formatting.py
+msgid "Internal reference"
+msgstr "Interne Referenz"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Beneficiary"
+msgstr "Leistungsempfänger"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Custom field"
+msgstr "Benutzerdefiniertes Feld"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Transmission type"
+msgstr "Übertragungsart"
+
+#: pretix_orderchangelog/formatting.py
+msgid "(empty)"
+msgstr "(leer)"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Question #{pk} (deleted)"
+msgstr "Frage #{pk} (gelöscht)"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Yes"
+msgstr "Ja"
+
+#: pretix_orderchangelog/formatting.py
+msgid "No"
+msgstr "Nein"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Customer"
+msgstr "Kunde"
+
+#: pretix_orderchangelog/forms.py
+msgid "Note"
+msgstr "Notiz"
+
+#: pretix_orderchangelog/forms.py
+msgid "e.g. what was changed and why"
+msgstr "z. B. was geändert wurde und warum"
+
+#: pretix_orderchangelog/signals.py
+msgid "Note: {note}"
+msgstr "Notiz: {note}"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Detail changes"
+msgstr "Detailänderungen"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Personal data was cleared from this log entry."
+msgstr "Personenbezogene Daten wurden von diesem Eintrag entfernt."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+#, python-format
+msgid "Position #%(pos)s"
+msgstr "Position #%(pos)s"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Position (unknown)"
+msgstr "Position (unbekannt)"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Invoice address (as saved)"
+msgstr "Rechnungsadresse (wie gespeichert)"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Invoice address"
+msgstr "Rechnungsadresse"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "No changes to the order details have been recorded."
+msgstr "Es wurden keine Änderungen an den Bestelldetails aufgezeichnet."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Add note to order history"
+msgstr "Notiz zum Bestellverlauf hinzufügen"
+
+#: pretix_orderchangelog/views.py
+msgid "Unknown order code or not authorized to access this order."
+msgstr "Unbekannter Bestellcode oder keine Berechtigung für diese Bestellung."
+
+#: pretix_orderchangelog/views.py
+msgid "The note has been added to the order history."
+msgstr "Die Notiz wurde zum Bestellverlauf hinzugefügt."
+
+#: pretix_orderchangelog/views.py
+msgid "The note could not be saved: {errors}"
+msgstr "Die Notiz konnte nicht gespeichert werden: {errors}"

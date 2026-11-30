@@ -1,0 +1,5 @@
+[plugin]
+package = "pretix-orderchangelog"
+modules = [ "pretix_orderchangelog" ]
+marketplace_name = "orderchangelog"
+

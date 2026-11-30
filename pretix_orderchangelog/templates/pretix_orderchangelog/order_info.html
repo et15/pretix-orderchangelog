@@ -1,0 +1,83 @@
+{% load i18n %}{% load bootstrap3 %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <h3 class="panel-title">{% trans "Detail changes" %}</h3>
+            </div>
+            {% if entries %}
+                <ul class="list-group">
+                    {% for entry in entries %}
+                        <li class="list-group-item">
+                            <p class="text-muted">
+                                <span class="fa fa-clock-o fa-fw"></span>
+                                {{ entry.datetime|date:"SHORT_DATETIME_FORMAT" }}
+                                &middot;
+                                {% if entry.by_customer %}
+                                    <span class="fa fa-user-circle-o fa-fw"></span>
+                                {% else %}
+                                    <span class="fa fa-user fa-fw"></span>
+                                {% endif %}
+                                {{ entry.actor }}
+                                {% if entry.shredded %}
+                                    <span class="fa fa-eraser fa-fw" data-toggle="tooltip"
+                                          title="{% trans "Personal data was cleared from this log entry." %}"></span>
+                                {% endif %}
+                            </p>
+                            <table class="table table-condensed">
+                                <tbody>
+                                {% for pos in entry.positions %}
+                                    {% for change in pos.changes %}
+                                        <tr>
+                                            <td class="col-md-2">
+                                                {% if forloop.first %}
+                                                    {% if pos.position %}
+                                                        {% blocktrans with pos=pos.position %}Position #{{ pos }}{% endblocktrans %}
+                                                    {% else %}
+                                                        {% trans "Position (unknown)" %}
+                                                    {% endif %}
+                                                {% endif %}
+                                            </td>
+                                            <td class="col-md-4">{{ change.label }}</td>
+                                            <td>&rarr; {{ change.value }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                {% endfor %}
+                                {% for change in entry.invoice %}
+                                    <tr>
+                                        <td class="col-md-2">
+                                            {% if forloop.first %}
+                                                {% if entry.invoice_complete %}
+                                                    {% trans "Invoice address (as saved)" %}
+                                                {% else %}
+                                                    {% trans "Invoice address" %}
+                                                {% endif %}
+                                            {% endif %}
+                                        </td>
+                                        <td class="col-md-4">{{ change.label }}</td>
+                                        <td>&rarr; {{ change.value }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="panel-body text-muted">{% trans "No changes to the order details have been recorded." %}</div>
+            {% endif %}
+            {% if can_write %}
+                <div class="panel-footer">
+                    <form method="post" action="{{ note_url }}">
+                        {% csrf_token %}
+                        {% bootstrap_field form.note layout="inline" %}
+                        <button type="submit" class="btn btn-default btn-sm">
+                            <span class="fa fa-comment-o"></span>
+                            {% trans "Add note to order history" %}
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
