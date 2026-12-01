@@ -159,7 +159,7 @@ workflow runs ``make`` as well, so broken ``.po`` files fail the build.
 Releasing
 ---------
 
-Releases are published by ``.github/workflows/release.yml`` when a version tag
+Releases are published by ``.github/workflows/publish.yml`` when a version tag
 (``v*``) is pushed: tests and style checks, build, upload to PyPI and a GitHub
 Release with the wheel, the source package and notes from the changelog.
 
@@ -167,7 +167,7 @@ One-time setup:
 
 1. On PyPI, add a *pending trusted publisher* for the project
    ``pretix-orderchangelog`` with owner ``et15``, repository
-   ``pretix-orderchangelog``, workflow ``release.yml`` and environment ``pypi``.
+   ``pretix-orderchangelog``, workflow ``publish.yml`` and environment ``pypi``.
    No API token is needed.
 2. On GitHub, create the environment ``pypi`` (Settings → Environments),
    optionally with required reviewers to approve each upload.
