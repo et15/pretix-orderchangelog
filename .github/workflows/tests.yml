@@ -32,5 +32,7 @@ jobs:
         run: pip3 install uv && uv pip install --system pretix
       - name: Install Dependencies
         run: uv pip install --system -U pytest pytest-django -e .
+      - name: Compile translations
+        run: make
       - name: Run checks
         run: py.test tests

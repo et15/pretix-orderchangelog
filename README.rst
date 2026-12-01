@@ -83,6 +83,23 @@ cut with `Commitizen`_ (``cz bump``), which updates the version in
 0.0.0; while it is 0.x, breaking changes bump the minor version.
 
 
+Translations
+------------
+
+German translations live in
+``pretix_orderchangelog/locale/{de,de_Informal}/LC_MESSAGES/django.po``
+(``de_Informal`` is pretix' informal "du" variant). After adding or changing
+translatable strings:
+
+1. ``make localegen`` updates the ``.po`` files with new/changed strings.
+2. Translate the new entries in both ``.po`` files.
+3. ``make`` compiles them into ``.mo`` files (not committed; the CI build and
+   ``pretix-plugin-build`` compile them).
+
+Both commands need GNU gettext (Debian package ``gettext``). The CI test
+workflow runs ``make`` as well, so broken ``.po`` files fail the build.
+
+
 Quick start without a pretix checkout
 -------------------------------------
 
