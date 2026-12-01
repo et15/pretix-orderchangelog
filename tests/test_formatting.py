@@ -192,3 +192,27 @@ def test_partial_invoice_data_from_api_is_merged(env):
     assert [(c.label, c.value) for c in api.invoice] == [("City", "Fulda")]
     assert newest.invoice == []
     assert newest.is_empty
+
+
+@pytest.mark.django_db
+def test_empty_invoice_fields_are_not_listed_as_changes(env):
+    """The form logs all fields; the snapshot only the filled ones."""
+    from pretix_orderchangelog.actions import SNAPSHOT_ACTION
+
+    order = env["order"]
+    with scopes_disabled():
+        order.log_action(
+            SNAPSHOT_ACTION, {"invoice_data": {"city": "Kassel"}, "data": []}
+        )
+        order.log_action(
+            MODIFIED_ACTION,
+            {
+                "invoice_data": {"city": "Fulda", "company": "", "vat_id": None},
+                "data": [],
+            },
+            user=env["writer"],
+        )
+        newest, _ = format_modified_entries(order)
+    assert [(c.label, c.old, c.value) for c in newest.invoice] == [
+        ("City", "Kassel", "Fulda")
+    ]

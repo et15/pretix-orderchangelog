@@ -466,7 +466,18 @@ def build_changelog(order: Order) -> Changelog:
                 keys = [k for k, v in invoice.items() if v not in (None, "", [], {})]
                 entry.invoice_complete = True
             else:
-                keys = [k for k, v in invoice.items() if previous_invoice.get(k) != v]
+                # A missing key was empty before (the snapshot and the first
+                # logged address only contain filled fields), so empty -> empty
+                # is not a change.
+                keys = [
+                    k
+                    for k, v in invoice.items()
+                    if previous_invoice.get(k) != v
+                    and not (
+                        v in (None, "", [], {})
+                        and previous_invoice.get(k) in (None, "", [], {})
+                    )
+                ]
             for k in formatter.ordered(keys, INVOICE_LABELS):
                 change = Change(
                     formatter.field_label(k, INVOICE_LABELS),
