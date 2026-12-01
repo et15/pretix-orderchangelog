@@ -156,6 +156,31 @@ Both commands need GNU gettext (Debian package ``gettext``). The CI test
 workflow runs ``make`` as well, so broken ``.po`` files fail the build.
 
 
+Releasing
+---------
+
+Releases are published by ``.github/workflows/release.yml`` when a version tag
+(``v*``) is pushed: tests and style checks, build, upload to PyPI and a GitHub
+Release with the wheel, the source package and notes from the changelog.
+
+One-time setup:
+
+1. On PyPI, add a *pending trusted publisher* for the project
+   ``pretix-orderchangelog`` with owner ``et15``, repository
+   ``pretix-orderchangelog``, workflow ``release.yml`` and environment ``pypi``.
+   No API token is needed.
+2. On GitHub, create the environment ``pypi`` (Settings → Environments),
+   optionally with required reviewers to approve each upload.
+
+Cutting a release from ``main``::
+
+    uv run cz bump          # version, CHANGELOG.md and tag vX.Y.Z
+    git push --follow-tags  # triggers the release workflow
+
+The workflow refuses to publish if the tag does not match ``__version__``.
+Running it manually ("Run workflow") does a dry run: tests, style and build,
+without publishing.
+
 Quick start without a pretix checkout
 -------------------------------------
 

@@ -2,15 +2,16 @@ name: Code Style
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, dev ]
     paths-ignore:
       - 'pretix_orderchangelog/locale/**'
       - 'pretix_orderchangelog/static/**'
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, dev ]
     paths-ignore:
       - 'pretix_orderchangelog/locale/**'
       - 'pretix_orderchangelog/static/**'
+  workflow_call:
 
 jobs:
   ruff:

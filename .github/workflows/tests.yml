@@ -2,13 +2,14 @@ name: Tests
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, dev ]
     paths-ignore:
       - 'pretix_orderchangelog/locale/**'
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, dev ]
     paths-ignore:
       - 'pretix_orderchangelog/locale/**'
+  workflow_call:
 
 jobs:
   test:
