@@ -93,12 +93,22 @@ def test_order_page_panel(client, env):
 
 
 @pytest.mark.django_db
-def test_panel_hidden_when_plugin_inactive(client, env):
+def test_panel_hidden_when_plugin_inactive_for_organizer(client, env):
+    env["organizer"].plugins = ""
+    env["organizer"].save()
+    client.login(email="writer@example.org", password="writer")
+    page = client.get(ORDER_URL).content.decode()
+    assert "Detail changes" not in page
+
+
+@pytest.mark.django_db
+def test_event_plugin_setting_does_not_disable_panel(client, env):
+    """Organizer-level plugin: the event's own plugin list is irrelevant."""
     env["event"].plugins = ""
     env["event"].save()
     client.login(email="writer@example.org", password="writer")
     page = client.get(ORDER_URL).content.decode()
-    assert "Detail changes" not in page
+    assert "Detail changes" in page
 
 
 @pytest.mark.django_db

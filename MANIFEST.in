@@ -2,3 +2,4 @@ recursive-include pretix_orderchangelog/static *
 recursive-include pretix_orderchangelog/templates *
 recursive-include pretix_orderchangelog/locale *
 include LICENSE
+exclude CLAUDE.md

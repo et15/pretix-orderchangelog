@@ -1,4 +1,4 @@
-"""Shared fixtures: an event with the plugin active, an order and two users."""
+"""Shared fixtures: an organizer with the plugin active, an order and two users."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -12,13 +12,14 @@ from pretix.base.models import Event, Item, Order, Organizer, Team, User
 @pytest.fixture
 def env():
     with scopes_disabled():
-        organizer = Organizer.objects.create(name="Dummy", slug="dummy")
+        organizer = Organizer.objects.create(
+            name="Dummy", slug="dummy", plugins="pretix_orderchangelog"
+        )
         event = Event.objects.create(
             organizer=organizer,
             name="Dummy",
             slug="dummy",
             date_from=now(),
-            plugins="pretix_orderchangelog",
         )
         event.settings.set("attendee_names_asked", True)
 
@@ -66,6 +67,7 @@ def env():
             attendee_name_parts={"full_name": "Erika", "_scheme": "full"},
         )
     return {
+        "organizer": organizer,
         "event": event,
         "order": order,
         "ticket": ticket,

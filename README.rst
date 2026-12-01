@@ -25,8 +25,10 @@ Users with write access to orders can also **add a note** to the order history
 (e.g. what was changed and why). Notes are regular log entries and show up as
 *"Note: …"* in pretix' own order history, event log and dashboard.
 
-The plugin is activated per event and only shown to users with permission to
-view orders; adding notes requires permission to change orders.
+The plugin is an **organizer-level** plugin: once enabled for an organizer it
+is active in all of its events and cannot be switched off per event. The panel
+is only shown to users with permission to view orders; adding notes requires
+permission to change orders.
 
 Limitations
 -----------
@@ -60,19 +62,15 @@ Development setup
    the 'plugins' tab in the settings.
 
 This plugin has CI set up to enforce a few code style rules with `Ruff`_. To
-check locally, you need it installed::
+check locally, run::
 
-    pip install ruff
-
-To check your plugin for rule violations, run::
-
-    ruff format --check .
-    ruff check .
+    uv run ruff format --check .
+    uv run ruff check .
 
 You can auto-fix most of these issues by running::
 
-    ruff format .
-    ruff check --fix .
+    uv run ruff format .
+    uv run ruff check --fix .
 
 To automatically check for these issues before you commit, run ``./.install-hooks.sh``.
 It installs a git pre-commit hook that uses your activated virtual environment
@@ -93,9 +91,9 @@ German translations live in
 (``de_Informal`` is pretix' informal "du" variant). After adding or changing
 translatable strings:
 
-1. ``make localegen`` updates the ``.po`` files with new/changed strings.
+1. ``uv run make localegen`` updates the ``.po`` files with new/changed strings.
 2. Translate the new entries in both ``.po`` files.
-3. ``make`` compiles them into ``.mo`` files (not committed; the CI build and
+3. ``uv run make`` compiles them into ``.mo`` files (not committed; CI and
    ``pretix-plugin-build`` compile them).
 
 Both commands need GNU gettext (Debian package ``gettext``). The CI test
@@ -107,14 +105,13 @@ Quick start without a pretix checkout
 
 To run the tests and the style checks you do not need a full pretix development
 setup. With `uv`_, a few commands create a throwaway environment that contains
-the plugin and pretix from its git master branch::
+the plugin and the latest pretix release::
 
-    uv venv
-    source .venv/bin/activate
-    uv pip install -e . --group dev --group test
-    make
-    pytest tests
-    ruff check .
+    uv sync --group test
+    uv run make
+    uv run pytest tests
+    uv run ruff format --check .
+    uv run ruff check .
 
 ``make`` needs GNU gettext (Debian package ``gettext``). To try the plugin in a
 running pretix, use the development setup above instead.

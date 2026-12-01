@@ -4,7 +4,7 @@ dynamic = ["version"]
 description = "Readable detail changes and staff notes in the order history"
 readme = "README.rst"
 requires-python = ">=3.11"
-license = {text = "Apache"}
+license = "Apache-2.0"
 keywords = ["pretix"]
 authors = [
     {name = "et15", email = "et15@users.noreply.github.com"},
@@ -30,7 +30,7 @@ build = "pretix_plugin_build.build:CustomBuild"
 
 [build-system]
 requires = [
-    "setuptools",
+    "setuptools>=77",
     "pretix-plugin-build",
 ]
 
@@ -54,7 +54,7 @@ test = [
     "pytest",
     "pytest-django",
     "coverage",
-    "pretix @ git+https://github.com/pretix/pretix.git@master",
+    "pretix",
 ]
 
 [tool.ruff]
