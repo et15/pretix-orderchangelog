@@ -1,3 +1,9 @@
+## v0.1.1 (2026-12-01)
+
+### Fix
+
+- do not list empty invoice fields as changes
+
 ## v0.1.0 (2026-12-01)
 
 ### Feat
