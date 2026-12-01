@@ -1,4 +1,10 @@
-"""Turn ``pretix.event.order.modified`` log entries into readable change rows.
+"""Turn order detail log entries into readable change rows.
+
+Two kinds of log entries are read:
+
+* ``pretix_orderchangelog.snapshot``: the order's details when it was placed,
+  recorded by this plugin (see :mod:`pretix_orderchangelog.snapshot`);
+* ``pretix.event.order.modified``: written by pretix on every detail change.
 
 pretix stores the *new* values of all fields changed via "Change details" in the
 log entry's JSON data, but only shows a generic sentence in the order history.
@@ -15,7 +21,8 @@ presale: ``OrderModify.post``)::
         ],
     }
 
-Customer self-service edits omit the ``position`` key.
+Customer self-service edits omit the ``position`` key. Old values are not
+logged by pretix; they are derived from the snapshot and earlier changes.
 """
 
 from dataclasses import dataclass, field
@@ -24,6 +31,8 @@ from django.utils.translation import gettext_lazy as _
 from django_scopes import scopes_disabled
 from pretix.base.models import LogEntry, Order, QuestionOption
 from pretix.helpers.names import build_name
+
+from .actions import SNAPSHOT_ACTION
 
 MODIFIED_ACTION = "pretix.event.order.modified"
 
@@ -60,27 +69,29 @@ EMPTY = _("(empty)")
 
 @dataclass
 class Change:
-    """One changed field with its new value, both ready for display."""
+    """One field with its value (and the previous value, if known) for display."""
 
     label: str
     value: str
+    old: str | None = None
 
 
 @dataclass
 class PositionChanges:
-    """Changes of one order position; ``position`` is ``None`` if unknown."""
+    """Changes of one order position, or of order-level answers."""
 
-    position: int | None
+    label: str
     changes: list[Change]
 
 
 @dataclass
 class ModifiedEntry:
-    """A readable view of one ``pretix.event.order.modified`` log entry."""
+    """A readable view of one snapshot or ``order.modified`` log entry."""
 
     logentry: LogEntry
     actor: str
     by_customer: bool
+    initial: bool = False
     positions: list[PositionChanges] = field(default_factory=list)
     invoice: list[Change] = field(default_factory=list)
     invoice_complete: bool = False
@@ -179,8 +190,14 @@ class ValueFormatter:
 
         return sorted(keys, key=sort_key)
 
-    def position_label(self, pk) -> int | None:
-        return self.positions.get(pk)
+    def row_label(self, row: dict) -> str:
+        """Return "Position #n", "Order" or "Position (unknown)" for a log row."""
+        if row.get("scope") == "order":
+            return str(_("Order"))
+        positionid = self.positions.get(row.get("position"))
+        if positionid is None:
+            return str(_("Position (unknown)"))
+        return str(_("Position #{pos}").format(pos=positionid))
 
 
 def _actor(logentry: LogEntry) -> tuple[str, bool]:
@@ -196,41 +213,74 @@ def _actor(logentry: LogEntry) -> tuple[str, bool]:
     return str(_("Customer")), True
 
 
+_UNKNOWN = object()
+_ROW_META = ("position", "scope")
+
+
+def _row_key(row: dict):
+    """Identify whose data a row holds; ``None`` if pretix did not log it."""
+    if row.get("scope") == "order":
+        return "order"
+    return row.get("position")
+
+
 def format_modified_entries(order: Order) -> list[ModifiedEntry]:
-    """Return readable entries for all detail changes of ``order``, newest first."""
+    """Return readable entries for the details of ``order``, newest first.
+
+    The initial snapshot (if recorded) comes last. For every change the previous
+    value is shown when it is known from the snapshot or an earlier change.
+    """
     formatter = ValueFormatter(order)
     logentries = (
         order.all_logentries()
-        .filter(action_type=MODIFIED_ACTION)
+        .filter(action_type__in=(SNAPSHOT_ACTION, MODIFIED_ACTION))
         .select_related("user", "api_token", "oauth_application", "device")
         .order_by("datetime", "pk")
     )
 
     result = []
+    known = {}  # (row key, field) -> last known raw value
     previous_invoice = None
     for le in logentries:
         data = le.parsed_data if isinstance(le.parsed_data, dict) else {}
+        initial = le.action_type == SNAPSHOT_ACTION
         actor, by_customer = _actor(le)
-        entry = ModifiedEntry(logentry=le, actor=actor, by_customer=by_customer)
+        entry = ModifiedEntry(
+            logentry=le,
+            actor=actor,
+            by_customer=by_customer and not initial,
+            initial=initial,
+        )
 
         rows = data.get("data")
         for row in rows if isinstance(rows, list) else []:
             if not isinstance(row, dict):
                 continue
+            row_key = _row_key(row)
             keys = formatter.ordered(
-                [k for k in row if k != "position"], POSITION_LABELS
+                [k for k in row if k not in _ROW_META], POSITION_LABELS
             )
-            changes = [
-                Change(
-                    formatter.field_label(k, POSITION_LABELS), formatter.value(row[k])
+            changes = []
+            for k in keys:
+                if row_key is None:
+                    # Unknown position: the previous value of this field is no
+                    # longer reliable for any position.
+                    old = _UNKNOWN
+                    for known_key in [kk for kk in known if kk[1] == k]:
+                        del known[known_key]
+                else:
+                    old = known.get((row_key, k), _UNKNOWN)
+                    known[(row_key, k)] = row[k]
+                changes.append(
+                    Change(
+                        formatter.field_label(k, POSITION_LABELS),
+                        formatter.value(row[k]),
+                        None if initial or old is _UNKNOWN else formatter.value(old),
+                    )
                 )
-                for k in keys
-            ]
             if changes:
                 entry.positions.append(
-                    PositionChanges(
-                        formatter.position_label(row.get("position")), changes
-                    )
+                    PositionChanges(formatter.row_label(row), changes)
                 )
 
         invoice = data.get("invoice_data")
@@ -244,6 +294,9 @@ def format_modified_entries(order: Order) -> list[ModifiedEntry]:
                 Change(
                     formatter.field_label(k, INVOICE_LABELS),
                     formatter.value(invoice[k]),
+                    formatter.value(previous_invoice[k])
+                    if previous_invoice is not None and k in previous_invoice
+                    else None,
                 )
                 for k in formatter.ordered(keys, INVOICE_LABELS)
             ]
@@ -253,3 +306,8 @@ def format_modified_entries(order: Order) -> list[ModifiedEntry]:
 
     result.reverse()
     return result
+
+
+def has_snapshot(order: Order) -> bool:
+    """Whether the initial details of ``order`` were recorded."""
+    return order.all_logentries().filter(action_type=SNAPSHOT_ACTION).exists()

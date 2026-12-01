@@ -1,0 +1,1 @@
+{% if initial %}{{ change.value }}{% else %}{% if change.old is not None %}<span class="text-muted">{{ change.old }}</span> {% endif %}&rarr; {{ change.value }}{% endif %}

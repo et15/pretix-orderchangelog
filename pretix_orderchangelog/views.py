@@ -9,8 +9,8 @@ from django.views import View
 from pretix.base.models import Order
 from pretix.control.permissions import EventPermissionRequiredMixin
 
+from .actions import NOTE_ACTION
 from .forms import NoteForm
-from .signals import NOTE_ACTION
 
 
 class AddNoteView(EventPermissionRequiredMixin, View):

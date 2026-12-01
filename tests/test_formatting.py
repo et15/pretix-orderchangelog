@@ -9,7 +9,7 @@ from pretix_orderchangelog.formatting import MODIFIED_ACTION, format_modified_en
 
 def _rows(entry):
     return [
-        (pos.position, change.label, change.value)
+        (pos.label, change.label, change.value)
         for pos in entry.positions
         for change in pos.changes
     ]
@@ -55,9 +55,9 @@ def test_backend_change_is_readable(env):
     assert not entry.by_customer
     assert entry.actor == "writer@example.org"
     assert _rows(entry) == [
-        (1, "Attendee name", "Moritz"),
-        (1, "Diet", "vegan"),
-        (2, "Size", "XL"),
+        ("Position #1", "Attendee name", "Moritz"),
+        ("Position #1", "Diet", "vegan"),
+        ("Position #2", "Size", "XL"),
     ]
     assert entry.invoice == []
 
@@ -73,7 +73,7 @@ def test_customer_change_without_position(env):
         (entry,) = format_modified_entries(order)
 
     assert entry.by_customer
-    assert _rows(entry) == [(None, "Attendee email", "new@example.org")]
+    assert _rows(entry) == [("Position (unknown)", "Attendee email", "new@example.org")]
 
 
 @pytest.mark.django_db
@@ -126,9 +126,9 @@ def test_deleted_question_and_unknown_values(env):
         (entry,) = format_modified_entries(order)
 
     assert _rows(entry) == [
-        (1, "Attendee email", "█"),
-        (1, "Question #999999 (deleted)", "a, b"),
-        (1, "custom_key", "(empty)"),
+        ("Position #1", "Attendee email", "█"),
+        ("Position #1", "Question #999999 (deleted)", "a, b"),
+        ("Position #1", "custom_key", "(empty)"),
     ]
 
 
@@ -168,8 +168,8 @@ def test_shredded_entry_is_still_readable(env):
         (entry,) = format_modified_entries(order)
 
     assert _rows(entry) == [
-        (None, "Attendee name", "█"),
-        (None, "Question #1 (deleted)", "█"),
+        ("Position (unknown)", "Attendee name", "█"),
+        ("Position (unknown)", "Question #1 (deleted)", "█"),
     ]
     assert {(c.label, c.value) for c in entry.invoice} == {
         ("City", "█"),

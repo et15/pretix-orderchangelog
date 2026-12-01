@@ -16,12 +16,17 @@
                                 <span class="fa fa-clock-o fa-fw"></span>
                                 {{ entry.datetime|date:"SHORT_DATETIME_FORMAT" }}
                                 &middot;
-                                {% if entry.by_customer %}
-                                    <span class="fa fa-user-circle-o fa-fw"></span>
+                                {% if entry.initial %}
+                                    <span class="fa fa-shopping-cart fa-fw"></span>
+                                    <strong>{% trans "Initial details when the order was placed" %}</strong>
                                 {% else %}
-                                    <span class="fa fa-user fa-fw"></span>
+                                    {% if entry.by_customer %}
+                                        <span class="fa fa-user-circle-o fa-fw"></span>
+                                    {% else %}
+                                        <span class="fa fa-user fa-fw"></span>
+                                    {% endif %}
+                                    {{ entry.actor }}
                                 {% endif %}
-                                {{ entry.actor }}
                                 {% if entry.shredded %}
                                     <span class="fa fa-eraser fa-fw" data-toggle="tooltip"
                                           title="{% trans "Personal data was cleared from this log entry." %}"></span>
@@ -32,17 +37,9 @@
                                 {% for pos in entry.positions %}
                                     {% for change in pos.changes %}
                                         <tr>
-                                            <td class="col-md-2">
-                                                {% if forloop.first %}
-                                                    {% if pos.position %}
-                                                        {% blocktrans with pos=pos.position %}Position #{{ pos }}{% endblocktrans %}
-                                                    {% else %}
-                                                        {% trans "Position (unknown)" %}
-                                                    {% endif %}
-                                                {% endif %}
-                                            </td>
+                                            <td class="col-md-2">{% if forloop.first %}{{ pos.label }}{% endif %}</td>
                                             <td class="col-md-4">{{ change.label }}</td>
-                                            <td>&rarr; {{ change.value }}</td>
+                                            <td>{% include "pretix_orderchangelog/change_value.html" with initial=entry.initial %}</td>
                                         </tr>
                                     {% endfor %}
                                 {% endfor %}
@@ -50,7 +47,7 @@
                                     <tr>
                                         <td class="col-md-2">
                                             {% if forloop.first %}
-                                                {% if entry.invoice_complete %}
+                                                {% if entry.invoice_complete and not entry.initial %}
                                                     {% trans "Invoice address (as saved)" %}
                                                 {% else %}
                                                     {% trans "Invoice address" %}
@@ -58,7 +55,7 @@
                                             {% endif %}
                                         </td>
                                         <td class="col-md-4">{{ change.label }}</td>
-                                        <td>&rarr; {{ change.value }}</td>
+                                        <td>{% include "pretix_orderchangelog/change_value.html" with initial=entry.initial %}</td>
                                     </tr>
                                 {% endfor %}
                                 </tbody>
@@ -68,6 +65,12 @@
                 </ul>
             {% else %}
                 <div class="panel-body text-muted">{% trans "No changes to the order details have been recorded." %}</div>
+            {% endif %}
+            {% if not has_snapshot %}
+                <div class="panel-body text-muted">
+                    <span class="fa fa-info-circle fa-fw"></span>
+                    {% trans "The initial order details were not recorded, because the order was placed while this plugin was not active." %}
+                </div>
             {% endif %}
             {% if can_write %}
                 <div class="panel-footer">

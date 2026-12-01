@@ -14,12 +14,15 @@ the API), pretix only writes *"The order details have been changed."* into the
 order history. The changed values are stored in the log entry, but only pretix
 system administrators can see them.
 
-This plugin adds a **Detail changes** panel to the order page in the backend:
+This plugin adds a collapsible **Detail changes** panel (closed by default) to
+the order page in the backend:
 
 * who changed the details and when (staff user, API token, device or customer),
-* per position: changed field → new value, with question texts, choice
-  options and names resolved,
-* invoice address: only the fields that differ from the previous change.
+* per position: changed field, previous value (if known) → new value, with
+  question texts, choice options and names resolved,
+* invoice address: only the fields that differ from the previous change,
+* the **initial details** of the order (attendee data, question answers,
+  invoice address) as recorded when the order was placed.
 
 Users with write access to orders can also **add a note** to the order history
 (e.g. what was changed and why). Notes are regular log entries and show up as
@@ -30,20 +33,43 @@ is active in all of its events and cannot be switched off per event. The panel
 is only shown to users with permission to view orders; adding notes requires
 permission to change orders.
 
+Stored data
+-----------
+
+The plugin has **no database tables and no migrations**. Everything is stored
+as pretix log entries of the order:
+
+* ``pretix_orderchangelog.snapshot``: written by the ``order_placed`` hook
+  while the plugin is active (web shop, API, import). Same JSON shape as pretix'
+  ``pretix.event.order.modified`` entries. Orders placed while the plugin was
+  not active have no snapshot; the panel says so.
+* ``pretix_orderchangelog.note``: ``{"note": "<text>"}``.
+
+Previous values are **not stored**. They are derived on every panel view from
+the snapshot and the earlier ``pretix.event.order.modified`` entries (the last
+logged value of the same field and position).
+
+Both entry types can contain personal data. The plugin registers a data
+shredder (*"Order changelog: initial details and notes"*) that exports them
+and replaces all values with "█".
+
 Limitations
 -----------
 
-* Only the **new** values are shown; pretix does not log the previous ones.
+* Previous values are only as good as pretix' log: changes that pretix does
+  not log as ``pretix.event.order.modified`` are invisible, so a later
+  "previous value" can be outdated. Known cases: order-level question answers
+  (pretix 2026.9 does not log their changes), other plugins or direct database
+  edits.
+* Customer self-service edits are logged by pretix without the position. They
+  are shown as "Position (unknown)" and make previous values of the edited
+  fields unknown again.
 * Question labels reflect the *current* question text; deleted questions are
   shown as "Question #<id> (deleted)".
-* Customer self-service edits are logged by pretix without the position, so
-  they are shown as "Position (unknown)".
 * Notes are optional. pretix offers no plugin hook to add (or enforce) a field
   on its order change forms.
-* Previous values of personal data (e.g. an earlier attendee name) become
-  visible to everyone who may view the order. pretix' data shredders still
-  clear them (shown as "█").
-* Notes are free text and are **not** cleared by pretix' data shredders.
+* Previous values of personal data (e.g. an earlier attendee name) are visible
+  to everyone who may view the order, until the data is shredded.
 
 Development setup
 -----------------

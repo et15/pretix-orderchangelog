@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: pretix-orderchangelog\n"
@@ -125,11 +126,6 @@ msgid "Personal data was cleared from this log entry."
 msgstr "Personenbezogene Daten wurden von diesem Eintrag entfernt."
 
 #: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
-#, python-format
-msgid "Position #%(pos)s"
-msgstr "Position #%(pos)s"
-
-#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
 msgid "Position (unknown)"
 msgstr "Position (unbekannt)"
 
@@ -160,3 +156,31 @@ msgstr "Die Notiz wurde zum Bestellverlauf hinzugefügt."
 #: pretix_orderchangelog/views.py
 msgid "The note could not be saved: {errors}"
 msgstr "Die Notiz konnte nicht gespeichert werden: {errors}"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Order"
+msgstr "Bestellung"
+
+#: pretix_orderchangelog/formatting.py
+msgid "Position #{pos}"
+msgstr "Position #{pos}"
+
+#: pretix_orderchangelog/shredder.py
+msgid "Order changelog: initial details and notes"
+msgstr "Bestell-Änderungsprotokoll: ursprüngliche Angaben und Notizen"
+
+#: pretix_orderchangelog/shredder.py
+msgid "This will remove the initial order details recorded by the order changelog plugin (attendee data, question answers, invoice address) and the text of all notes added to orders."
+msgstr "Entfernt die vom Bestell-Änderungsprotokoll aufgezeichneten ursprünglichen Bestellangaben (Daten der Teilnehmenden, Antworten auf Fragen, Rechnungsadresse) sowie den Text aller Notizen zu Bestellungen."
+
+#: pretix_orderchangelog/signals.py
+msgid "The initial order details have been recorded."
+msgstr "Die ursprünglichen Bestellangaben wurden aufgezeichnet."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Initial details when the order was placed"
+msgstr "Ursprüngliche Angaben bei Bestellung"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "The initial order details were not recorded, because the order was placed while this plugin was not active."
+msgstr "Die ursprünglichen Bestellangaben wurden nicht aufgezeichnet, da die Bestellung aufgegeben wurde, als dieses Plugin nicht aktiv war."

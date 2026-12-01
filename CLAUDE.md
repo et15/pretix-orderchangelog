@@ -59,4 +59,12 @@ If the upstream checklist changes, it wins over this copy.
 
 ## Known gaps against the checklist
 
-Not audited yet.
+Audited 2026-12-01 (version 0.0.0):
+
+* A.6 No contact address for security issues yet.
+* F.3 Not applicable (no checkout steps); the snapshot is only tested via orders
+  created through the REST API, not a full web-shop checkout.
+
+Plugin data: no models; personal data only in the log entries
+`pretix_orderchangelog.snapshot` and `pretix_orderchangelog.note`, both covered by
+`OrderChangelogShredder` (D.2).
