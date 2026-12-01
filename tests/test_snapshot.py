@@ -8,7 +8,11 @@ from pretix.base.models import Order, Question
 from pretix.base.signals import register_data_shredders
 
 from pretix_orderchangelog.actions import NOTE_ACTION, SNAPSHOT_ACTION
-from pretix_orderchangelog.formatting import MODIFIED_ACTION, format_modified_entries
+from pretix_orderchangelog.formatting import (
+    MODIFIED_ACTION,
+    build_changelog,
+    format_modified_entries,
+)
 from pretix_orderchangelog.shredder import OrderChangelogShredder
 
 API_URL = "/api/v1/organizers/dummy/events/dummy/orders/"
@@ -142,6 +146,8 @@ def test_initial_details_and_old_values_on_order_page(client, env, api):
 
     with scopes_disabled():
         newest, initial = format_modified_entries(order)
+        # real pretix flow must not produce false integrity warnings
+        assert build_changelog(order).issues == []
     assert initial.initial
     assert [(c.label, c.value) for p in initial.positions for c in p.changes] == [
         ("Attendee name", "Max"),

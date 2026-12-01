@@ -184,3 +184,41 @@ msgstr "Ursprüngliche Angaben bei Bestellung"
 #: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
 msgid "The initial order details were not recorded, because the order was placed while this plugin was not active."
 msgstr "Die ursprünglichen Bestellangaben wurden nicht aufgezeichnet, da die Bestellung aufgegeben wurde, als dieses Plugin nicht aktiv war."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/change_value.html
+msgid "pretix logged this field as changed, but the value is the same as before."
+msgstr "pretix hat dieses Feld als geändert protokolliert, der Wert ist aber derselbe wie zuvor."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/change_value.html
+msgid "unchanged"
+msgstr "unverändert"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/change_value.html
+#, python-format
+msgid "Current value differs: %(current)s"
+msgstr "Aktueller Wert weicht ab: %(current)s"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "Some values do not match the log."
+msgstr "Einige Werte stimmen nicht mit dem Protokoll überein."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+msgid "The current data of this order does not match the last logged values. It was probably changed without a log entry (e.g. order-level questions, another plugin or a direct database change). Previous values shown below may be wrong for these fields."
+msgstr "Die aktuellen Daten dieser Bestellung stimmen nicht mit den zuletzt protokollierten Werten überein. Sie wurden vermutlich ohne Protokolleintrag geändert (z. B. Fragen auf Bestellebene, ein anderes Plugin oder eine direkte Datenbankänderung). Die unten angezeigten vorherigen Werte können für diese Felder falsch sein."
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+#, python-format
+msgid "%(label)s: last logged %(logged)s, current %(current)s"
+msgstr "%(label)s: zuletzt protokolliert %(logged)s, aktuell %(current)s"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+#, python-format
+msgid "%(label)s: never logged, current %(current)s"
+msgstr "%(label)s: nie protokolliert, aktuell %(current)s"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/order_info.html
+#, python-format
+msgid "%(count)s inconsistency"
+msgid_plural "%(count)s inconsistencies"
+msgstr[0] "%(count)s Abweichung"
+msgstr[1] "%(count)s Abweichungen"

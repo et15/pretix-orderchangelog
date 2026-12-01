@@ -6,8 +6,35 @@
                 <h3 class="panel-title">
                     {% trans "Detail changes" %}
                     <span class="badge">{{ entries|length }}</span>
+                    {% if issues %}
+                        <span class="text-warning" title="{% trans "Some values do not match the log." %}">
+                            <span class="fa fa-exclamation-triangle"></span>
+                            {% blocktrans count count=issues|length %}{{ count }} inconsistency{% plural %}{{ count }} inconsistencies{% endblocktrans %}
+                        </span>
+                    {% endif %}
                 </h3>
             </summary>
+            {% if issues %}
+                <div class="panel-body">
+                    <div class="alert alert-warning">
+                        <p>
+                            <span class="fa fa-exclamation-triangle fa-fw"></span>
+                            {% trans "The current data of this order does not match the last logged values. It was probably changed without a log entry (e.g. order-level questions, another plugin or a direct database change). Previous values shown below may be wrong for these fields." %}
+                        </p>
+                        <ul>
+                            {% for issue in issues %}
+                                <li>
+                                    {% if issue.logged is not None %}
+                                        {% blocktrans with label=issue.label logged=issue.logged current=issue.current %}{{ label }}: last logged {{ logged }}, current {{ current }}{% endblocktrans %}
+                                    {% else %}
+                                        {% blocktrans with label=issue.label current=issue.current %}{{ label }}: never logged, current {{ current }}{% endblocktrans %}
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            {% endif %}
             {% if entries %}
                 <ul class="list-group">
                     {% for entry in entries %}
@@ -36,7 +63,7 @@
                                 <tbody>
                                 {% for pos in entry.positions %}
                                     {% for change in pos.changes %}
-                                        <tr>
+                                        <tr{% if change.noop %} class="text-muted"{% elif change.current is not None %} class="warning"{% endif %}>
                                             <td class="col-md-2">{% if forloop.first %}{{ pos.label }}{% endif %}</td>
                                             <td class="col-md-4">{{ change.label }}</td>
                                             <td>{% include "pretix_orderchangelog/change_value.html" with initial=entry.initial %}</td>
@@ -44,7 +71,7 @@
                                     {% endfor %}
                                 {% endfor %}
                                 {% for change in entry.invoice %}
-                                    <tr>
+                                    <tr{% if change.noop %} class="text-muted"{% elif change.current is not None %} class="warning"{% endif %}>
                                         <td class="col-md-2">
                                             {% if forloop.first %}
                                                 {% if entry.invoice_complete and not entry.initial %}

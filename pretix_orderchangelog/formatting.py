@@ -23,16 +23,25 @@ presale: ``OrderModify.post``)::
 
 Customer self-service edits omit the ``position`` key. Old values are not
 logged by pretix; they are derived from the snapshot and earlier changes.
+
+Integrity safeguards: values are compared by type (numbers, dates, choices),
+changes that do not change anything are marked as such, and the last logged
+value of every field is compared with the order's current data. A difference
+means the data was changed without a log entry, so derived old values may be
+wrong; it is reported as an :class:`Issue`.
 """
 
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 
+from django.utils.dateparse import parse_date, parse_datetime, parse_time
 from django.utils.translation import gettext_lazy as _
 from django_scopes import scopes_disabled
-from pretix.base.models import LogEntry, Order, QuestionOption
+from pretix.base.models import LogEntry, Order, Question, QuestionOption
 from pretix.helpers.names import build_name
 
 from .actions import SNAPSHOT_ACTION
+from .snapshot import INVOICE_FIELDS, POSITION_FIELDS, build_snapshot
 
 MODIFIED_ACTION = "pretix.event.order.modified"
 
@@ -74,6 +83,28 @@ class Change:
     label: str
     value: str
     old: str | None = None
+    #: pretix logged the field although the value equals the previous one.
+    noop: bool = False
+    #: Current value, if it differs from this (last logged) value.
+    current: str | None = None
+
+
+@dataclass
+class Issue:
+    """A field whose current value does not match the log."""
+
+    label: str
+    logged: str | None
+    current: str
+
+
+@dataclass
+class Changelog:
+    """Everything the order panel shows."""
+
+    entries: list
+    issues: list[Issue]
+    has_snapshot: bool
 
 
 @dataclass
@@ -115,6 +146,31 @@ def _is_name_parts(value) -> bool:
 
 def _is_model_ref(value) -> bool:
     return isinstance(value, dict) and set(value) == {"type", "id"}
+
+
+SHREDDED = "█"
+SKIP = object()
+
+
+def _contains_shredded(value) -> bool:
+    if isinstance(value, str):
+        return SHREDDED in value
+    if isinstance(value, dict):
+        return bool(value.get("_shredded")) or any(
+            _contains_shredded(v) for v in value.values()
+        )
+    if isinstance(value, list):
+        return any(_contains_shredded(v) for v in value)
+    return False
+
+
+# Set by pretix itself (defaults) rather than by the person editing, so the
+# logged form data does not reliably contain them.
+_INVOICE_NOT_CHECKED = ("transmission_type",)
+
+
+def _comparable(key: str) -> bool:
+    return key in POSITION_FIELDS or key.startswith("question_")
 
 
 class ValueFormatter:
@@ -172,6 +228,70 @@ class ValueFormatter:
             return ", ".join(f"{k}: {self.value(v)}" for k, v in value.items())
         return str(value)
 
+    def question(self, key: str):
+        pk = key.removeprefix("question_")
+        return self.questions.get(int(pk)) if pk.isdigit() else None
+
+    def normalize(self, key: str, value):
+        """Return a comparable form of a stored value, or ``SKIP``.
+
+        ``SKIP`` means "cannot be compared reliably" (shredded data, files,
+        unknown formats); such fields never produce warnings or no-op marks.
+        """
+        if _contains_shredded(value):
+            return SKIP
+        if value is None or value == "" or value == [] or value == {}:
+            return None
+        if key.startswith("question_"):
+            question = self.question(key)
+            qtype = question.type if question else None
+            if qtype == Question.TYPE_FILE or question is None:
+                return SKIP
+            if qtype == Question.TYPE_NUMBER:
+                try:
+                    return Decimal(str(value)).normalize()
+                except InvalidOperation:
+                    return SKIP
+            if qtype == Question.TYPE_BOOLEAN:
+                return value if isinstance(value, bool) else str(value) == "True"
+            if qtype in (Question.TYPE_CHOICE, Question.TYPE_CHOICE_MULTIPLE):
+                refs = value if isinstance(value, list) else [value]
+                if not all(_is_model_ref(r) for r in refs):
+                    return SKIP
+                return frozenset(r["id"] for r in refs)
+            parser = {
+                Question.TYPE_DATE: parse_date,
+                Question.TYPE_TIME: parse_time,
+                Question.TYPE_DATETIME: parse_datetime,
+            }.get(qtype)
+            if parser:
+                try:
+                    parsed = parser(str(value))
+                except ValueError:
+                    parsed = None
+                return parsed if parsed is not None else SKIP
+        if isinstance(value, dict):
+            return frozenset(
+                (k, str(v).strip())
+                for k, v in value.items()
+                if v not in (None, "", [], {})
+            )
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, list | tuple):
+            return SKIP
+        return str(value).strip()
+
+    def same(self, key: str, a, b):
+        """``True``/``False`` if comparable, ``None`` if undecidable."""
+        na, nb = self.normalize(key, a), self.normalize(key, b)
+        if na is SKIP or nb is SKIP:
+            return None
+        try:
+            return na == nb
+        except TypeError:  # e.g. naive vs. aware datetime
+            return None
+
     def ordered(self, keys, labels: dict) -> list:
         """Sort field keys like the form: known fields, then questions, then rest."""
         known = list(labels)
@@ -224,8 +344,8 @@ def _row_key(row: dict):
     return row.get("position")
 
 
-def format_modified_entries(order: Order) -> list[ModifiedEntry]:
-    """Return readable entries for the details of ``order``, newest first.
+def build_changelog(order: Order) -> Changelog:
+    """Build the panel data for ``order``: entries (newest first) and issues.
 
     The initial snapshot (if recorded) comes last. For every change the previous
     value is shown when it is known from the snapshot or an earlier change.
@@ -239,8 +359,12 @@ def format_modified_entries(order: Order) -> list[ModifiedEntry]:
     )
 
     result = []
-    known = {}  # (row key, field) -> last known raw value
+    known = {}  # (row key, field) -> last known raw value or _UNKNOWN
+    last_change = {}  # (row key, field) -> Change that set the known value
+    invalidated = set()  # fields edited by the customer without position
+    snapshot_rows = None  # row keys present in the snapshot
     previous_invoice = None
+    last_invoice_change = {}
     for le in logentries:
         data = le.parsed_data if isinstance(le.parsed_data, dict) else {}
         initial = le.action_type == SNAPSHOT_ACTION
@@ -253,31 +377,36 @@ def format_modified_entries(order: Order) -> list[ModifiedEntry]:
         )
 
         rows = data.get("data")
-        for row in rows if isinstance(rows, list) else []:
-            if not isinstance(row, dict):
-                continue
+        rows = (
+            [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+        )
+        if initial and snapshot_rows is None:
+            snapshot_rows = {_row_key(r) for r in rows}
+        for row in rows:
             row_key = _row_key(row)
             keys = formatter.ordered(
                 [k for k in row if k not in _ROW_META], POSITION_LABELS
             )
             changes = []
             for k in keys:
+                change = Change(
+                    formatter.field_label(k, POSITION_LABELS), formatter.value(row[k])
+                )
                 if row_key is None:
                     # Unknown position: the previous value of this field is no
                     # longer reliable for any position.
-                    old = _UNKNOWN
+                    invalidated.add(k)
                     for known_key in [kk for kk in known if kk[1] == k]:
-                        del known[known_key]
+                        known[known_key] = _UNKNOWN
+                        last_change.pop(known_key, None)
                 else:
                     old = known.get((row_key, k), _UNKNOWN)
+                    if not initial and old is not _UNKNOWN:
+                        change.old = formatter.value(old)
+                        change.noop = formatter.same(k, old, row[k]) is True
                     known[(row_key, k)] = row[k]
-                changes.append(
-                    Change(
-                        formatter.field_label(k, POSITION_LABELS),
-                        formatter.value(row[k]),
-                        None if initial or old is _UNKNOWN else formatter.value(old),
-                    )
-                )
+                    last_change[(row_key, k)] = change
+                changes.append(change)
             if changes:
                 entry.positions.append(
                     PositionChanges(formatter.row_label(row), changes)
@@ -290,22 +419,126 @@ def format_modified_entries(order: Order) -> list[ModifiedEntry]:
                 entry.invoice_complete = True
             else:
                 keys = [k for k, v in invoice.items() if previous_invoice.get(k) != v]
-            entry.invoice = [
-                Change(
+            for k in formatter.ordered(keys, INVOICE_LABELS):
+                change = Change(
                     formatter.field_label(k, INVOICE_LABELS),
                     formatter.value(invoice[k]),
-                    formatter.value(previous_invoice[k])
-                    if previous_invoice is not None and k in previous_invoice
-                    else None,
                 )
-                for k in formatter.ordered(keys, INVOICE_LABELS)
-            ]
+                if previous_invoice is not None and k in previous_invoice:
+                    change.old = formatter.value(previous_invoice[k])
+                    change.noop = (
+                        formatter.same(k, previous_invoice[k], invoice[k]) is True
+                    )
+                entry.invoice.append(change)
+                last_invoice_change[k] = change
             previous_invoice = {**(previous_invoice or {}), **invoice}
 
         result.append(entry)
 
+    issues = _check_integrity(
+        order,
+        formatter,
+        known,
+        last_change,
+        invalidated,
+        snapshot_rows,
+        previous_invoice,
+        last_invoice_change,
+    )
     result.reverse()
-    return result
+    return Changelog(
+        entries=result, issues=issues, has_snapshot=snapshot_rows is not None
+    )
+
+
+def _check_integrity(
+    order,
+    formatter,
+    known,
+    last_change,
+    invalidated,
+    snapshot_rows,
+    previous_invoice,
+    last_invoice_change,
+) -> list[Issue]:
+    """Compare the last logged values with the order's current data."""
+    current = build_snapshot(order)
+    current_rows = {_row_key(r): r for r in current["data"]}
+    issues = []
+
+    def report(row_label, field_label, logged, now, change):
+        shown_now = formatter.value(now)
+        if change is not None:
+            change.current = shown_now
+        issues.append(
+            Issue(
+                label=f"{row_label} – {field_label}" if row_label else field_label,
+                logged=None if logged is _UNKNOWN else formatter.value(logged),
+                current=shown_now,
+            )
+        )
+
+    def still_in_order(row_key):
+        return row_key == "order" or row_key in formatter.positions
+
+    # Fields with a logged value: does the order still hold that value?
+    for (row_key, k), logged in sorted(known.items(), key=lambda i: str(i[0])):
+        if logged is _UNKNOWN or not _comparable(k) or not still_in_order(row_key):
+            continue
+        now = current_rows.get(row_key, {}).get(k)
+        if formatter.same(k, logged, now) is False:
+            row = {"scope": "order"} if row_key == "order" else {"position": row_key}
+            report(
+                formatter.row_label(row),
+                formatter.field_label(k, POSITION_LABELS),
+                logged,
+                now,
+                last_change.get((row_key, k)),
+            )
+
+    # Fields that were empty at placement and were never logged since.
+    for row_key in snapshot_rows or ():
+        if row_key is None or not still_in_order(row_key):
+            continue
+        for k, now in current_rows.get(row_key, {}).items():
+            if k in _ROW_META or not _comparable(k) or k in invalidated:
+                continue
+            if (row_key, k) in known or formatter.normalize(k, now) in (None, SKIP):
+                continue
+            row = {"scope": "order"} if row_key == "order" else {"position": row_key}
+            report(
+                formatter.row_label(row),
+                formatter.field_label(k, POSITION_LABELS),
+                _UNKNOWN,
+                now,
+                None,
+            )
+
+    # Invoice address: compare the merged logged state with the current one.
+    if previous_invoice is not None:
+        current_invoice = current["invoice_data"]
+        complete = snapshot_rows is not None
+        for k in INVOICE_FIELDS:
+            if k in _INVOICE_NOT_CHECKED:
+                continue
+            if k not in previous_invoice and not complete:
+                continue
+            logged = previous_invoice.get(k)
+            now = current_invoice.get(k)
+            if formatter.same(k, logged, now) is False:
+                report(
+                    str(_("Invoice address")),
+                    formatter.field_label(k, INVOICE_LABELS),
+                    logged,
+                    now,
+                    last_invoice_change.get(k),
+                )
+    return issues
+
+
+def format_modified_entries(order: Order) -> list[ModifiedEntry]:
+    """Return readable entries for the details of ``order``, newest first."""
+    return build_changelog(order).entries
 
 
 def has_snapshot(order: Order) -> bool:

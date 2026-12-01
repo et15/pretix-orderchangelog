@@ -49,6 +49,26 @@ Previous values are **not stored**. They are derived on every panel view from
 the snapshot and the earlier ``pretix.event.order.modified`` entries (the last
 logged value of the same field and position).
 
+Integrity checks
+----------------
+
+Because previous values are derived, the panel checks them:
+
+* **No-op changes**: pretix logs some fields as changed although the value is
+  identical (e.g. number questions are logged on every save, because pretix
+  compares the stored text with the submitted number). Such rows are greyed out
+  and marked *unchanged*.
+* **Changes outside the log**: the last logged value of every field is compared
+  with the order's current data. Differences (e.g. order-level answers, other
+  plugins, database edits) are listed in a warning at the top of the panel,
+  marked on the affected row ("Current value differs: …") and counted in the
+  panel heading, so they are visible while the panel is collapsed.
+* Values are compared by type: numbers as numbers, dates/times as points in
+  time, choices by option, names by their parts. Values that cannot be compared
+  reliably are never reported: file uploads, shredded data ("█"), fields made
+  unknown by customer edits, positions no longer in the order, and the invoice
+  "transmission type" (set by pretix itself).
+
 Both entry types can contain personal data. The plugin registers a data
 shredder (*"Order changelog: initial details and notes"*) that exports them
 and replaces all values with "█".
@@ -57,10 +77,12 @@ Limitations
 -----------
 
 * Previous values are only as good as pretix' log: changes that pretix does
-  not log as ``pretix.event.order.modified`` are invisible, so a later
-  "previous value" can be outdated. Known cases: order-level question answers
-  (pretix 2026.9 does not log their changes), other plugins or direct database
-  edits.
+  not log as ``pretix.event.order.modified`` are invisible (order-level question
+  answers in pretix 2026.9, other plugins, database edits). The integrity check
+  detects them when the current value differs from the logged one, but not
+  *when* or *by whom* they happened, and not changes that were later reverted.
+* Without a snapshot (orders placed while the plugin was not active), fields
+  that were never logged cannot be checked.
 * Customer self-service edits are logged by pretix without the position. They
   are shown as "Position (unknown)" and make previous values of the edited
   fields unknown again.

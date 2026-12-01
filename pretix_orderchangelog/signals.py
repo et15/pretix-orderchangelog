@@ -12,7 +12,7 @@ from pretix.base.signals import order_placed, register_data_shredders
 from pretix.control.signals import order_info
 
 from .actions import NOTE_ACTION, SNAPSHOT_ACTION
-from .formatting import format_modified_entries, has_snapshot
+from .formatting import build_changelog
 from .forms import NoteForm
 from .snapshot import record_snapshot
 
@@ -70,15 +70,17 @@ def order_info_panel(sender, request, order, **kwargs):
     can_write = user.has_event_permission(
         request.organizer, sender, "event.orders:write", request=request
     )
-    entries = [e for e in format_modified_entries(order) if not e.is_empty]
-    if not entries and not can_write:
+    changelog = build_changelog(order)
+    entries = [e for e in changelog.entries if not e.is_empty]
+    if not entries and not changelog.issues and not can_write:
         return ""
 
     template = get_template("pretix_orderchangelog/order_info.html")
     return template.render(
         {
             "entries": entries,
-            "has_snapshot": has_snapshot(order),
+            "has_snapshot": changelog.has_snapshot,
+            "issues": changelog.issues,
             "can_write": can_write,
             "form": NoteForm(),
             "note_url": reverse(
