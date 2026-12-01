@@ -1,10 +1,13 @@
 {% load i18n %}{% load bootstrap3 %}
 <div class="row">
     <div class="col-md-12">
-        <div class="panel panel-default">
-            <div class="panel-heading">
-                <h3 class="panel-title">{% trans "Detail changes" %}</h3>
-            </div>
+        <details class="panel panel-default">
+            <summary class="panel-heading">
+                <h3 class="panel-title">
+                    {% trans "Detail changes" %}
+                    <span class="badge">{{ entries|length }}</span>
+                </h3>
+            </summary>
             {% if entries %}
                 <ul class="list-group">
                     {% for entry in entries %}
@@ -78,6 +81,6 @@
                     </form>
                 </div>
             {% endif %}
-        </div>
+        </details>
     </div>
 </div>

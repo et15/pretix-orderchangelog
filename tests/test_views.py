@@ -133,3 +133,13 @@ def test_real_change_details_form_end_to_end(client, env):
     assert "&rarr; Moritz" in page
     assert "Position #2" not in page
     assert "&rarr; Kassel" in page
+
+
+@pytest.mark.django_db
+def test_panel_is_collapsed_by_default(client, env):
+    client.login(email="writer@example.org", password="writer")
+    page = client.get(ORDER_URL).content.decode()
+    start = page.index("Detail changes")
+    tag = page.rfind("<details", 0, start)
+    assert tag != -1
+    assert " open" not in page[tag : page.index(">", tag)]
