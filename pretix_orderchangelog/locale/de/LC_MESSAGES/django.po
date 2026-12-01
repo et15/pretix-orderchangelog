@@ -214,3 +214,19 @@ msgid "%(count)s inconsistency"
 msgid_plural "%(count)s inconsistencies"
 msgstr[0] "%(count)s Abweichung"
 msgstr[1] "%(count)s Abweichungen"
+
+#: pretix_orderchangelog/forms.py
+msgid "Refers to change"
+msgstr "Bezieht sich auf Änderung"
+
+#: pretix_orderchangelog/forms.py
+msgid "– not about a specific change –"
+msgstr "– keine bestimmte Änderung –"
+
+#: pretix_orderchangelog/signals.py
+msgid "Note on the detail change of {datetime}: {note}"
+msgstr "Notiz zur Detailänderung vom {datetime}: {note}"
+
+#: pretix_orderchangelog/templates/pretix_orderchangelog/note.html
+msgid "refers to a change that is not shown"
+msgstr "bezieht sich auf eine nicht angezeigte Änderung"

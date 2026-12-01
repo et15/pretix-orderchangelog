@@ -6,6 +6,8 @@ from django.db import transaction
 from django.dispatch import receiver
 from django.template.loader import get_template
 from django.urls import reverse
+from django.utils.formats import date_format
+from django.utils.timezone import localtime
 from django.utils.translation import gettext_lazy as _
 from pretix.base.logentrytypes import OrderLogEntryType, log_entry_types
 from pretix.base.signals import order_placed, register_data_shredders
@@ -26,7 +28,22 @@ class OrderNoteLogEntryType(OrderLogEntryType):
     """Displays staff notes in pretix' regular order history."""
 
     action_type = NOTE_ACTION
-    plain = _("Note: {note}")
+
+    def display(self, logentry, data):
+        note = data.get("note", "")
+        refers_to = data.get("refers_to")
+        if isinstance(refers_to, int):
+            change = (
+                logentry.content_object.all_logentries().filter(pk=refers_to).first()
+                if logentry.content_object
+                else None
+            )
+            if change is not None:
+                when = date_format(localtime(change.datetime), "SHORT_DATETIME_FORMAT")
+                return _("Note on the detail change of {datetime}: {note}").format(
+                    datetime=when, note=note
+                )
+        return _("Note: {note}").format(note=note)
 
 
 @log_entry_types.new()
@@ -82,7 +99,7 @@ def order_info_panel(sender, request, order, **kwargs):
             "has_snapshot": changelog.has_snapshot,
             "issues": changelog.issues,
             "can_write": can_write,
-            "form": NoteForm(),
+            "form": NoteForm(change_choices=changelog.change_choices),
             "note_url": reverse(
                 "plugins:pretix_orderchangelog:note",
                 kwargs={

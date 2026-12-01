@@ -24,9 +24,12 @@ the order page in the backend:
 * the **initial details** of the order (attendee data, question answers,
   invoice address) as recorded when the order was placed.
 
-Users with write access to orders can also **add a note** to the order history
-(e.g. what was changed and why). Notes are regular log entries and show up as
-*"Note: …"* in pretix' own order history, event log and dashboard.
+Users with write access to orders can also **add a note** (e.g. what was
+changed and why). A note can optionally **refer to one detail change**; it is
+then shown below that change in the panel, otherwise as its own entry in the
+panel's timeline. Notes are regular log entries and also show up in pretix' own
+order history, event log and dashboard as *"Note: …"* or *"Note on the detail
+change of <date>: …"*.
 
 The plugin is an **organizer-level** plugin: once enabled for an organizer it
 is active in all of its events and cannot be switched off per event. The panel
@@ -43,7 +46,9 @@ as pretix log entries of the order:
   while the plugin is active (web shop, API, import). Same JSON shape as pretix'
   ``pretix.event.order.modified`` entries. Orders placed while the plugin was
   not active have no snapshot; the panel says so.
-* ``pretix_orderchangelog.note``: ``{"note": "<text>"}``.
+* ``pretix_orderchangelog.note``: ``{"note": "<text>", "refers_to": <log entry id>}``
+  (``refers_to`` only if the note refers to a change; only changes of the same
+  order shown in the panel can be referenced).
 
 Previous values are **not stored**. They are derived on every panel view from
 the snapshot and the earlier ``pretix.event.order.modified`` entries (the last

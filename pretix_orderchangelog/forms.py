@@ -7,7 +7,7 @@ NOTE_MAX_LENGTH = 2000
 
 
 class NoteForm(forms.Form):
-    """A free-text note that is appended to the order history."""
+    """A free-text note for the order history, optionally about one change."""
 
     note = forms.CharField(
         label=_("Note"),
@@ -20,3 +20,17 @@ class NoteForm(forms.Form):
             }
         ),
     )
+    refers_to = forms.TypedChoiceField(
+        label=_("Refers to change"),
+        required=False,
+        coerce=int,
+        empty_value=None,
+    )
+
+    def __init__(self, *args, change_choices=(), **kwargs):
+        """``change_choices``: (log entry pk, label) of the order's changes."""
+        super().__init__(*args, **kwargs)
+        field = self.fields["refers_to"]
+        field.choices = [("", _("– not about a specific change –")), *change_choices]
+        if not change_choices:
+            field.widget = forms.HiddenInput()

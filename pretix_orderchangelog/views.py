@@ -10,6 +10,7 @@ from pretix.base.models import Order
 from pretix.control.permissions import EventPermissionRequiredMixin
 
 from .actions import NOTE_ACTION
+from .formatting import build_changelog
 from .forms import NoteForm
 
 
@@ -27,13 +28,14 @@ class AddNoteView(EventPermissionRequiredMixin, View):
                 _("Unknown order code or not authorized to access this order.")
             ) from e
 
-        form = NoteForm(request.POST)
+        # Only changes shown in this order's changelog can be referenced.
+        choices = build_changelog(order).change_choices
+        form = NoteForm(request.POST, change_choices=choices)
         if form.is_valid():
-            order.log_action(
-                NOTE_ACTION,
-                data={"note": form.cleaned_data["note"]},
-                user=request.user,
-            )
+            data = {"note": form.cleaned_data["note"]}
+            if form.cleaned_data["refers_to"] is not None:
+                data["refers_to"] = form.cleaned_data["refers_to"]
+            order.log_action(NOTE_ACTION, data=data, user=request.user)
             messages.success(
                 request, _("The note has been added to the order history.")
             )

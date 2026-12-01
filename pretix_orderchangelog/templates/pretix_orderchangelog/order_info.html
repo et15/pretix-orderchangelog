@@ -38,6 +38,11 @@
             {% if entries %}
                 <ul class="list-group">
                     {% for entry in entries %}
+                        {% if entry.is_note %}
+                        <li class="list-group-item">
+                            {% include "pretix_orderchangelog/note.html" with note=entry %}
+                        </li>
+                        {% else %}
                         <li class="list-group-item">
                             <p class="text-muted">
                                 <span class="fa fa-clock-o fa-fw"></span>
@@ -87,7 +92,11 @@
                                 {% endfor %}
                                 </tbody>
                             </table>
+                            {% for note in entry.notes %}
+                                {% include "pretix_orderchangelog/note.html" %}
+                            {% endfor %}
                         </li>
+                        {% endif %}
                     {% endfor %}
                 </ul>
             {% else %}
@@ -104,6 +113,7 @@
                     <form method="post" action="{{ note_url }}">
                         {% csrf_token %}
                         {% bootstrap_field form.note layout="inline" %}
+                        {% if form.refers_to.is_hidden %}{{ form.refers_to }}{% else %}{% bootstrap_field form.refers_to %}{% endif %}
                         <button type="submit" class="btn btn-default btn-sm">
                             <span class="fa fa-comment-o"></span>
                             {% trans "Add note to order history" %}

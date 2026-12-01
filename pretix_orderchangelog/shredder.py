@@ -21,6 +21,7 @@ from .actions import NOTE_ACTION, SNAPSHOT_ACTION
 
 SHREDDED = "█"
 _KEEP = ("position", "scope")
+_KEEP_TOP = ("refers_to",)  # link of a note to a change, no personal data
 
 
 def _shred_value(value):
@@ -44,6 +45,8 @@ def shred_data(data: dict) -> dict:
                 else SHREDDED
                 for row in value
             ]
+        elif key in _KEEP_TOP:
+            result[key] = value
         else:
             result[key] = _shred_value(value)
     return result

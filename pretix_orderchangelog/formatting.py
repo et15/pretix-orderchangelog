@@ -35,12 +35,14 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 from django.utils.dateparse import parse_date, parse_datetime, parse_time
+from django.utils.formats import date_format
+from django.utils.timezone import localtime
 from django.utils.translation import gettext_lazy as _
 from django_scopes import scopes_disabled
 from pretix.base.models import LogEntry, Order, Question, QuestionOption
 from pretix.helpers.names import build_name
 
-from .actions import SNAPSHOT_ACTION
+from .actions import NOTE_ACTION, SNAPSHOT_ACTION
 from .snapshot import INVOICE_FIELDS, POSITION_FIELDS, build_snapshot
 
 MODIFIED_ACTION = "pretix.event.order.modified"
@@ -108,6 +110,8 @@ class Changelog:
     entries: list
     issues: list[Issue]
     has_snapshot: bool
+    #: (log entry pk, label) of the changes a new note can refer to.
+    change_choices: list = field(default_factory=list)
 
 
 @dataclass
@@ -129,6 +133,9 @@ class ModifiedEntry:
     positions: list[PositionChanges] = field(default_factory=list)
     invoice: list[Change] = field(default_factory=list)
     invoice_complete: bool = False
+    #: Staff notes that refer to this change.
+    notes: list = field(default_factory=list)
+    is_note = False
 
     @property
     def datetime(self):
@@ -141,6 +148,30 @@ class ModifiedEntry:
     @property
     def is_empty(self):
         return not self.positions and not self.invoice
+
+
+@dataclass
+class NoteEntry:
+    """A staff note (``pretix_orderchangelog.note``)."""
+
+    logentry: LogEntry
+    actor: str
+    text: str
+    #: pk of the change the note refers to, if any.
+    refers_to: int | None = None
+    #: The note refers to a change that is not shown (anymore).
+    dangling: bool = False
+    is_note = True
+    is_empty = False
+    initial = False
+
+    @property
+    def datetime(self):
+        return self.logentry.datetime
+
+    @property
+    def shredded(self):
+        return self.logentry.shredded
 
 
 def _is_name_parts(value) -> bool:
@@ -356,12 +387,13 @@ def build_changelog(order: Order) -> Changelog:
     formatter = ValueFormatter(order)
     logentries = (
         order.all_logentries()
-        .filter(action_type__in=(SNAPSHOT_ACTION, MODIFIED_ACTION))
+        .filter(action_type__in=(SNAPSHOT_ACTION, MODIFIED_ACTION, NOTE_ACTION))
         .select_related("user", "api_token", "oauth_application", "device")
         .order_by("datetime", "pk")
     )
 
     result = []
+    notes = []
     known = {}  # (row key, field) -> last known raw value or _UNKNOWN
     last_change = {}  # (row key, field) -> Change that set the known value
     invalidated = set()  # fields edited by the customer without position
@@ -370,8 +402,19 @@ def build_changelog(order: Order) -> Changelog:
     last_invoice_change = {}
     for le in logentries:
         data = le.parsed_data if isinstance(le.parsed_data, dict) else {}
-        initial = le.action_type == SNAPSHOT_ACTION
         actor, by_customer = _actor(le)
+        if le.action_type == NOTE_ACTION:
+            refers_to = data.get("refers_to")
+            notes.append(
+                NoteEntry(
+                    logentry=le,
+                    actor=actor,
+                    text=str(data.get("note", "")),
+                    refers_to=refers_to if isinstance(refers_to, int) else None,
+                )
+            )
+            continue
+        initial = le.action_type == SNAPSHOT_ACTION
         entry = ModifiedEntry(
             logentry=le,
             actor=actor,
@@ -452,10 +495,36 @@ def build_changelog(order: Order) -> Changelog:
         previous_invoice,
         last_invoice_change,
     )
-    result.reverse()
+    changes = {e.logentry.pk: e for e in result if not e.initial and not e.is_empty}
+    timeline = list(result)
+    for note in notes:
+        target = changes.get(note.refers_to)
+        if target is not None:
+            target.notes.append(note)
+        else:
+            note.dangling = note.refers_to is not None
+            timeline.append(note)
+    timeline.sort(key=lambda e: (e.datetime, e.logentry.pk), reverse=True)
+
     return Changelog(
-        entries=result, issues=issues, has_snapshot=snapshot_rows is not None
+        entries=timeline,
+        issues=issues,
+        has_snapshot=snapshot_rows is not None,
+        change_choices=[
+            (pk, change_label(e)) for pk, e in sorted(changes.items(), reverse=True)
+        ],
     )
+
+
+def change_label(entry: ModifiedEntry, max_fields: int = 3) -> str:
+    """Short description of a change, e.g. for the note's "refers to" select."""
+    labels = [c.label for p in entry.positions for c in p.changes]
+    labels += [c.label for c in entry.invoice]
+    fields = ", ".join(dict.fromkeys(labels[:max_fields]))
+    if len(labels) > max_fields:
+        fields += ", …"
+    when = date_format(localtime(entry.datetime), "SHORT_DATETIME_FORMAT")
+    return f"{when} – {entry.actor}: {fields}"
 
 
 def _check_integrity(
@@ -544,8 +613,8 @@ def _check_integrity(
 
 
 def format_modified_entries(order: Order) -> list[ModifiedEntry]:
-    """Return readable entries for the details of ``order``, newest first."""
-    return build_changelog(order).entries
+    """Return readable detail entries of ``order`` (without notes), newest first."""
+    return [e for e in build_changelog(order).entries if not e.is_note]
 
 
 def has_snapshot(order: Order) -> bool:
