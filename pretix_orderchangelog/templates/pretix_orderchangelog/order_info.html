@@ -40,11 +40,7 @@
                     {% for entry in entries %}
                         {% if entry.is_note %}
                         <li class="list-group-item">
-                            <table class="table table-condensed" style="margin-bottom: 0">
-                                <tbody>
-                                {% include "pretix_orderchangelog/note_row.html" with note=entry %}
-                                </tbody>
-                            </table>
+                            {% include "pretix_orderchangelog/note.html" with note=entry %}
                         </li>
                         {% else %}
                         <li class="list-group-item">

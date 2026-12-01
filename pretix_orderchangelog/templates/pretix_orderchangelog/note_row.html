@@ -7,9 +7,6 @@
             <span class="fa fa-eraser fa-fw" data-toggle="tooltip"
                   title="{% trans "Personal data was cleared from this log entry." %}"></span>
         {% endif %}
-        {% if note.dangling %}
-            <br><small class="text-muted">{% trans "refers to a change that is not shown" %}</small>
-        {% endif %}
     </td>
     <td>{{ note.text|linebreaksbr }}</td>
 </tr>

@@ -142,3 +142,16 @@ def test_shredder_keeps_note_link(env, change):
         (linked,) = build_changelog(env["order"]).entries[0].notes
     assert note.parsed_data == {"note": "█", "refers_to": change.pk}
     assert linked.text == "█"
+
+
+@pytest.mark.django_db
+def test_unlinked_note_is_a_block_not_a_row(client, env, change):
+    client.login(email="writer@example.org", password="writer")
+    client.post(NOTE_URL, {"note": "Called the customer"})
+    panel = _panel(client)
+    at = panel.index("Called the customer")
+    block = panel.rindex('<div class="text-info">', 0, at)
+    assert panel.rfind("<table", 0, at) < panel.rfind("</table>", 0, at) or (
+        panel.rfind("<table", 0, at) == -1
+    )  # not inside a table
+    assert block < at
