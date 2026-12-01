@@ -74,7 +74,9 @@ You can auto-fix most of these issues by running::
     ruff format .
     ruff check --fix .
 
-To automatically check for these issues before you commit, you can run ``.install-hooks.sh``.
+To automatically check for these issues before you commit, run ``./.install-hooks.sh``.
+It installs a git pre-commit hook that uses your activated virtual environment
+(or ``.venv`` in this directory).
 
 Commits in this repository follow `Conventional Commits`_ and releases are
 cut with `Commitizen`_ (``cz bump``), which updates the version in
