@@ -1,0 +1,15 @@
+{% load i18n %}<tr class="info">
+    <td class="col-md-2"><span class="fa fa-comment-o fa-fw"></span> {% trans "Note" %}</td>
+    <td class="col-md-4">
+        {{ note.actor }}
+        <span class="text-muted">&middot; {{ note.datetime|date:"SHORT_DATETIME_FORMAT" }}</span>
+        {% if note.shredded %}
+            <span class="fa fa-eraser fa-fw" data-toggle="tooltip"
+                  title="{% trans "Personal data was cleared from this log entry." %}"></span>
+        {% endif %}
+        {% if note.dangling %}
+            <br><small class="text-muted">{% trans "refers to a change that is not shown" %}</small>
+        {% endif %}
+    </td>
+    <td>{{ note.text|linebreaksbr }}</td>
+</tr>

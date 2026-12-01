@@ -40,7 +40,11 @@
                     {% for entry in entries %}
                         {% if entry.is_note %}
                         <li class="list-group-item">
-                            {% include "pretix_orderchangelog/note.html" with note=entry %}
+                            <table class="table table-condensed" style="margin-bottom: 0">
+                                <tbody>
+                                {% include "pretix_orderchangelog/note_row.html" with note=entry %}
+                                </tbody>
+                            </table>
                         </li>
                         {% else %}
                         <li class="list-group-item">
@@ -64,7 +68,7 @@
                                           title="{% trans "Personal data was cleared from this log entry." %}"></span>
                                 {% endif %}
                             </p>
-                            <table class="table table-condensed">
+                            <table class="table table-condensed" style="margin-bottom: 0">
                                 <tbody>
                                 {% for pos in entry.positions %}
                                     {% for change in pos.changes %}
@@ -90,11 +94,11 @@
                                         <td>{% include "pretix_orderchangelog/change_value.html" with initial=entry.initial %}</td>
                                     </tr>
                                 {% endfor %}
+                                {% for note in entry.notes %}
+                                    {% include "pretix_orderchangelog/note_row.html" %}
+                                {% endfor %}
                                 </tbody>
                             </table>
-                            {% for note in entry.notes %}
-                                {% include "pretix_orderchangelog/note.html" %}
-                            {% endfor %}
                         </li>
                         {% endif %}
                     {% endfor %}

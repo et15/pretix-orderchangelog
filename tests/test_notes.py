@@ -80,6 +80,12 @@ def test_note_linked_to_change(client, env, change):
 
     panel = _panel(client)
     assert panel.index("Moritz") < panel.index("Name corrected on phone")
+    # the note is a row of the change's table, not a block below it
+    note_at = panel.index("Name corrected on phone")
+    table = panel[panel.rindex("<table", 0, note_at) :]
+    table = table[: table.index("</table>")]
+    assert "Moritz" in table  # same table as the change it refers to
+    assert '<tr class="info">' in table
 
 
 @pytest.mark.django_db
