@@ -54,10 +54,13 @@ Integrity checks
 
 Because previous values are derived, the panel checks them:
 
-* **No-op changes**: pretix logs some fields as changed although the value is
-  identical (e.g. number questions are logged on every save, because pretix
-  compares the stored text with the submitted number). Such rows are greyed out
-  and marked *unchanged*.
+* **No-op changes are hidden**: pretix logs some fields as changed although the
+  value is identical. Known causes: number questions are logged on every form
+  save (pretix compares the stored text with the submitted number), and API
+  position updates log every field sent in the request (plus all answers if
+  answers are sent) as soon as anything changed. Rows whose value equals the
+  previous value are not shown; entries without remaining rows disappear.
+  Without a known previous value (no snapshot) a no-op cannot be detected.
 * **Changes outside the log**: the last logged value of every field is compared
   with the order's current data. Differences (e.g. order-level answers, other
   plugins, database edits) are listed in a warning at the top of the panel,

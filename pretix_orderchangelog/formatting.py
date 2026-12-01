@@ -84,6 +84,9 @@ class Change:
     value: str
     old: str | None = None
     #: pretix logged the field although the value equals the previous one.
+    #: Such changes are not displayed. Known causes: number questions are
+    #: logged on every form save (pretix compares stored text with the
+    #: submitted number), and API position updates log every field sent.
     noop: bool = False
     #: Current value, if it differs from this (last logged) value.
     current: str | None = None
@@ -405,6 +408,8 @@ def build_changelog(order: Order) -> Changelog:
                         change.old = formatter.value(old)
                         change.noop = formatter.same(k, old, row[k]) is True
                     known[(row_key, k)] = row[k]
+                    if change.noop:
+                        continue  # hidden; warnings stay on the visible change
                     last_change[(row_key, k)] = change
                 changes.append(change)
             if changes:
@@ -429,6 +434,8 @@ def build_changelog(order: Order) -> Changelog:
                     change.noop = (
                         formatter.same(k, previous_invoice[k], invoice[k]) is True
                     )
+                    if change.noop:
+                        continue
                 entry.invoice.append(change)
                 last_invoice_change[k] = change
             previous_invoice = {**(previous_invoice or {}), **invoice}

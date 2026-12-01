@@ -186,14 +186,6 @@ msgid "The initial order details were not recorded, because the order was placed
 msgstr "Die ursprünglichen Bestellangaben wurden nicht aufgezeichnet, da die Bestellung aufgegeben wurde, als dieses Plugin nicht aktiv war."
 
 #: pretix_orderchangelog/templates/pretix_orderchangelog/change_value.html
-msgid "pretix logged this field as changed, but the value is the same as before."
-msgstr "pretix hat dieses Feld als geändert protokolliert, der Wert ist aber derselbe wie zuvor."
-
-#: pretix_orderchangelog/templates/pretix_orderchangelog/change_value.html
-msgid "unchanged"
-msgstr "unverändert"
-
-#: pretix_orderchangelog/templates/pretix_orderchangelog/change_value.html
 #, python-format
 msgid "Current value differs: %(current)s"
 msgstr "Aktueller Wert weicht ab: %(current)s"

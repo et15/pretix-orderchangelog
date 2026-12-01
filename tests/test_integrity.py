@@ -62,7 +62,7 @@ def _changes(entry):
 
 
 @pytest.mark.django_db
-def test_number_question_resaved_unchanged_is_marked_noop(client, env, number_question):
+def test_number_question_resaved_unchanged_is_hidden(client, env, number_question):
     """pretix logs number questions on every save (string vs. Decimal)."""
     order = _api_order(
         client,
@@ -85,14 +85,13 @@ def test_number_question_resaved_unchanged_is_marked_noop(client, env, number_qu
     with scopes_disabled():
         changelog = build_changelog(order)
     newest = changelog.entries[0]
-    jl = _changes(newest)["JL-Nummer"]
-    assert (jl.old, jl.value, jl.noop) == ("12345", "12345", True)
-    assert not _changes(newest)["Attendee name"].noop
+    assert set(_changes(newest)) == {"Attendee name"}  # JL-Nummer hidden
     assert changelog.issues == []
 
     page = client.get(url).content.decode()
-    assert "unchanged" in page
-    assert "inconsistenc" not in page
+    panel = page[page.index("Detail changes") : page.index("</details>")]
+    assert panel.count("JL-Nummer") == 1  # only in the initial details
+    assert "inconsistenc" not in panel
 
 
 @pytest.mark.django_db
@@ -193,3 +192,53 @@ def test_typed_comparison(env):
     assert f.same("zipcode", "01234", "1234") is False  # no numeric coercion
     assert f.same("city", "Kassel", "█") is None
     assert f.same("company", None, "") is True
+
+
+@pytest.mark.django_db
+def test_api_update_hides_unchanged_fields_sent_along(client, env):
+    """pretix' API logs every field of the request once anything changed."""
+    order, (pos1, _) = env["order"], env["positions"]
+    with scopes_disabled():
+        pos1.company = "ACME"
+        pos1.save()
+        order.log_action(
+            SNAPSHOT_ACTION,
+            {
+                "invoice_data": {},
+                "data": [
+                    {
+                        "position": pos1.pk,
+                        "attendee_name_parts": {"_scheme": "full", "full_name": "Max"},
+                        "company": "ACME",
+                    },
+                    {
+                        "position": env["positions"][1].pk,
+                        "attendee_name_parts": {
+                            "_scheme": "full",
+                            "full_name": "Erika",
+                        },
+                    },
+                ],
+            },
+        )
+        team = env["organizer"].teams.create(name="api", all_event_permissions=True)
+        team.limit_events.add(env["event"])
+        token = team.tokens.create(name="t").token
+    response = client.patch(
+        f"/api/v1/organizers/dummy/events/dummy/orderpositions/{pos1.pk}/",
+        data=json.dumps(
+            {
+                "attendee_name_parts": {"_scheme": "full", "full_name": "Moritz"},
+                "company": "ACME",
+            }
+        ),
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Token {token}",
+    )
+    assert response.status_code == 200
+    with scopes_disabled():
+        changelog = build_changelog(order)
+        logged = order.all_logentries().get(action_type=MODIFIED_ACTION).parsed_data
+    assert "company" in logged["data"][0]  # pretix logged it ...
+    assert set(_changes(changelog.entries[0])) == {"Attendee name"}  # ... we hide it
+    assert changelog.issues == []

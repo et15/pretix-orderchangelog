@@ -63,7 +63,7 @@
                                 <tbody>
                                 {% for pos in entry.positions %}
                                     {% for change in pos.changes %}
-                                        <tr{% if change.noop %} class="text-muted"{% elif change.current is not None %} class="warning"{% endif %}>
+                                        <tr{% if change.current is not None %} class="warning"{% endif %}>
                                             <td class="col-md-2">{% if forloop.first %}{{ pos.label }}{% endif %}</td>
                                             <td class="col-md-4">{{ change.label }}</td>
                                             <td>{% include "pretix_orderchangelog/change_value.html" with initial=entry.initial %}</td>
@@ -71,7 +71,7 @@
                                     {% endfor %}
                                 {% endfor %}
                                 {% for change in entry.invoice %}
-                                    <tr{% if change.noop %} class="text-muted"{% elif change.current is not None %} class="warning"{% endif %}>
+                                    <tr{% if change.current is not None %} class="warning"{% endif %}>
                                         <td class="col-md-2">
                                             {% if forloop.first %}
                                                 {% if entry.invoice_complete and not entry.initial %}
