@@ -36,6 +36,29 @@ is active in all of its events and cannot be switched off per event. The panel
 is only shown to users with permission to view orders; adding notes requires
 permission to change orders.
 
+Screenshots
+-----------
+
+The panel on the order page, opened: initial details, changes with previous
+values, a note linked to a change and a note on its own (demo data).
+
+.. image:: https://raw.githubusercontent.com/et15/pretix-orderchangelog/main/docs/screenshots/panel.png
+   :alt: Detail changes panel with initial details, changes with previous values and notes
+   :width: 800
+
+Collapsed by default, below the ordered items; the badge shows the number of
+entries:
+
+.. image:: https://raw.githubusercontent.com/et15/pretix-orderchangelog/main/docs/screenshots/order-page.png
+   :alt: Collapsed detail changes panel on the order page
+   :width: 800
+
+Notes also appear in pretix' own order history:
+
+.. image:: https://raw.githubusercontent.com/et15/pretix-orderchangelog/main/docs/screenshots/order-history.png
+   :alt: pretix order history with the notes
+   :width: 220
+
 Stored data
 -----------
 
@@ -138,6 +161,17 @@ cut with `Commitizen`_ (``cz bump``), which updates the version in
 ``CHANGELOG.md`` and creates the matching git tag. The version starts at
 0.0.0; while it is 0.x, breaking changes bump the minor version.
 
+
+Screenshots for this README
+---------------------------
+
+``docs/screenshots/make_screenshots.py`` regenerates them with demo data: it
+sets up a throwaway pretix instance, places an order through the REST API and
+changes it through pretix' real pages in a browser::
+
+    uv sync --group test
+    uv run --with playwright playwright install chromium
+    uv run --with playwright python docs/screenshots/make_screenshots.py
 
 Translations
 ------------
